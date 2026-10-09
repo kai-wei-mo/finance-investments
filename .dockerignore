@@ -1,0 +1,9 @@
+.git
+venv/
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+statements/
+performance_out/
+combined_equity_trades_usd.csv
+.DS_Store
