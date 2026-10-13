@@ -421,14 +421,12 @@ function PortfolioApp() {
       <main className="main">
         <header className="top">
           <div>
-            <h1>Me</h1>
-            <p className="muted">
-              {selected && !selected.ready
-                ? 'No statement CSVs in this portfolio yet.'
-                : loading || !summary
-                  ? 'Loading…'
-                  : 'Turn lines on from the sidebar. The i button explains a strategy.'}
-            </p>
+            <h1>Portfolio</h1>
+            {selected && !selected.ready ? (
+              <p className="muted">No statement CSVs in this portfolio yet.</p>
+            ) : loading || !summary ? (
+              <p className="muted">Loading…</p>
+            ) : null}
           </div>
           <SymbolSearch />
         </header>
@@ -505,6 +503,7 @@ function PortfolioApp() {
                         holdings={activeHoldings}
                         total={activeTotal}
                         simple={activeSimple}
+                        scrollable={cemented !== null}
                       />
                     }
                     lines={chartLines}
@@ -525,6 +524,7 @@ function PortfolioApp() {
                         holdings={activeHoldings}
                         total={activeTotal}
                         simple={activeSimple}
+                        scrollable={cemented !== null}
                       />
                     }
                     lines={excessLines}

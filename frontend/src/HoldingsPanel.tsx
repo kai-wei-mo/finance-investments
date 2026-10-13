@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { money, openSymbol, pct, toneOf, type Holding } from './api'
 
 const SLICE_COLORS = [
@@ -92,13 +92,18 @@ export function HoldingsPanel({
   holdings,
   total,
   simple,
+  scrollable,
 }: {
   date: string | null
   holdings: Holding[]
   total: number | null
   simple: number | null
+  scrollable: boolean
 }) {
   const [hover, setHover] = useState<string | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const scrollableRef = useRef(scrollable)
+  scrollableRef.current = scrollable
   const arcs = useMemo(() => {
     const rows = [...holdings].filter((row) => row.value > 0).sort((a, b) => b.value - a.value)
     const sum = rows.reduce((acc, row) => acc + row.value, 0)
@@ -114,6 +119,32 @@ export function HoldingsPanel({
     })
   }, [holdings])
 
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || list.scrollTop === 0) return
+    const y = window.scrollY
+    list.scrollTop = 0
+    if (window.scrollY !== y) window.scrollTo(0, y)
+  }, [date])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const blockWheel = (event: WheelEvent) => {
+      if (!scrollableRef.current) event.preventDefault()
+    }
+    list.addEventListener('wheel', blockWheel, { passive: false })
+    return () => list.removeEventListener('wheel', blockWheel)
+  }, [])
+
+  function onListScroll() {
+    const list = listRef.current
+    if (!list || scrollableRef.current || list.scrollTop === 0) return
+    const y = window.scrollY
+    list.scrollTop = 0
+    if (window.scrollY !== y) window.scrollTo(0, y)
+  }
+
   const book = arcs.reduce((acc, row) => acc + row.value, 0)
   const active = arcs.find((row) => row.symbol === hover) ?? null
   const cx = 78
@@ -126,10 +157,10 @@ export function HoldingsPanel({
         <strong>{money(total)}</strong>
         <span className={toneOf(simple)}>Simple return {pct(simple)}</span>
       </div>
-      {arcs.length === 0 ? (
-        <p className="muted">No positions on this date.</p>
-      ) : (
-        <>
+      <div className="holdings-pie-slot">
+        {arcs.length === 0 ? (
+          <p className="muted">No positions on this date.</p>
+        ) : (
           <svg viewBox="0 0 156 156" className="chart holdings-pie" role="img" aria-label="Holdings">
             {arcs.map((arc) => (
               <path
@@ -148,28 +179,28 @@ export function HoldingsPanel({
               {active ? active.symbol : money(book)}
             </text>
           </svg>
-          <ul className="holdings-legend">
-            {arcs.map((arc) => (
-              <li
-                key={arc.symbol}
-                className={hover === arc.symbol ? 'active' : ''}
-                onPointerEnter={() => setHover(arc.symbol)}
-                onPointerLeave={() => setHover(null)}
-              >
-                <span className="slice-swatch" style={{ background: arc.color }} />
-                <span className="holding-name">
-                  <Ticker symbol={arc.symbol} />
-                  <span className="muted">{arc.symbol === 'Cash' ? 'not yet reinvested' : shareText(arc.shares)}</span>
-                </span>
-                <span className="holding-value">
-                  {money(arc.value)}
-                  <span className="muted">{(100 * arc.weight).toFixed(1)}%</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        )}
+      </div>
+      <ul ref={listRef} className="holdings-legend" onScroll={onListScroll}>
+        {arcs.map((arc) => (
+          <li
+            key={arc.symbol}
+            className={hover === arc.symbol ? 'active' : ''}
+            onPointerEnter={() => setHover(arc.symbol)}
+            onPointerLeave={() => setHover(null)}
+          >
+            <span className="slice-swatch" style={{ background: arc.color }} />
+            <span className="holding-name">
+              <Ticker symbol={arc.symbol} />
+              <span className="muted">{arc.symbol === 'Cash' ? 'not yet reinvested' : shareText(arc.shares)}</span>
+            </span>
+            <span className="holding-value">
+              {money(arc.value)}
+              <span className="muted">{(100 * arc.weight).toFixed(1)}%</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </aside>
   )
 }

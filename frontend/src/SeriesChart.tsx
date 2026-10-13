@@ -1,4 +1,4 @@
-import { useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { money, pct, toneOf } from './api'
 import { dateAxisTicks, formatAxisNumber, niceNumericTicks, tickAnchor } from './axisTicks'
 import { RANGES, rangeLabel, useChart, visibleBounds } from './chartState'
@@ -119,6 +119,8 @@ export function SeriesChart({
   ranged?: boolean
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const frameRef = useRef<HTMLDivElement | null>(null)
+  const [, setScrollTick] = useState(0)
   const { range, setRange, hover, setHover, cemented, setCemented } = useChart()
   const [i0, i1] = ranged ? visibleBounds(dates, range) : [0, Math.max(dates.length - 1, 0)]
 
@@ -132,6 +134,13 @@ export function SeriesChart({
     }
     return null
   }, [cemented, hover, dates, i0, i1])
+
+  useEffect(() => {
+    if (probe === null) return
+    const onScroll = () => setScrollTick((n) => n + 1)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [probe])
 
   const drawn = useMemo(() => projectLines(lines, i0, i1), [lines, i0, i1])
 
@@ -198,7 +207,14 @@ export function SeriesChart({
   }
 
   const tip = probe !== null ? stats(probe) : null
-  const tipLeft = probe !== null ? (xAt(probe) / W) * 100 : 0
+  const frameRect = frameRef.current?.getBoundingClientRect()
+  const tipShown =
+    tip !== null &&
+    frameRect !== undefined &&
+    frameRect.bottom > 0 &&
+    frameRect.top < window.innerHeight
+  const tipX = frameRect && probe !== null ? frameRect.left + (xAt(probe) / W) * frameRect.width : 0
+  const tipY = frameRect ? Math.max(frameRect.top, 0) + 12 : 12
   const tipFlip = probe !== null && xAt(probe) > W * 0.62
 
   return (
@@ -213,7 +229,7 @@ export function SeriesChart({
           ))}
         </div>
         {drawn.indexed ? <p className="muted index-note">Each line starts at 100 because the dollar amounts differ.</p> : null}
-        <div className="chart-frame">
+        <div className="chart-frame" ref={frameRef}>
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
@@ -289,11 +305,12 @@ export function SeriesChart({
               )
             })}
           </svg>
-          {tip && (
+          {tipShown && tip && (
             <div
               className="chart-tip floating"
               style={{
-                left: `${tipLeft}%`,
+                top: tipY,
+                left: tipX,
                 transform: tipFlip ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)',
               }}
             >

@@ -7,6 +7,7 @@
 
 * {
   box-sizing: border-box;
+  overflow-anchor: none;
 }
 
 body {
@@ -27,6 +28,10 @@ h3 {
 }
 
 .sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
   background: #13293d;
   color: #f4f7fb;
   padding: 1.25rem 1rem;
@@ -555,9 +560,16 @@ thead th {
   min-width: 0;
 }
 
+.holdings-pie-slot {
+  height: 168px;
+  display: grid;
+  place-items: center;
+}
+
 .holdings-pie {
   cursor: pointer;
   width: 168px;
+  height: 168px;
   margin: 0 auto;
 }
 
@@ -575,8 +587,10 @@ thead th {
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
-  max-height: 320px;
-  overflow: auto;
+  height: calc(4 * 3.6rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .holdings-legend li {
@@ -731,9 +745,8 @@ thead th {
 }
 
 .chart-tip.floating {
-  position: absolute;
-  top: 12px;
-  z-index: 2;
+  position: fixed;
+  z-index: 5;
   pointer-events: none;
   min-width: 9.5rem;
 }
@@ -788,6 +801,11 @@ thead th {
 
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
   }
 
   .portfolio-list {
