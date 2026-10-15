@@ -21,6 +21,7 @@ export interface LotHighlight {
 
 export interface Summary {
   asof?: string
+  last_trade?: string
   benchmark?: string
   note?: string
   yahoo_tickers?: Record<string, string>

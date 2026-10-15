@@ -4,6 +4,7 @@ venv/
 frontend/node_modules/
 frontend/dist/
 statements/
+demo/
 performance_out/
 combined_equity_trades_usd.csv
 .DS_Store

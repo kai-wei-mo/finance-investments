@@ -375,6 +375,7 @@ function PortfolioApp() {
 
   return (
     <div className="layout">
+      <VersionMark lastTrade={summary?.last_trade} />
       <aside className="sidebar">
         <h2>Investments</h2>
         <div className="strategy-list">
@@ -416,7 +417,6 @@ function PortfolioApp() {
         <button type="button" className="describe" onClick={describeSelected}>
           Describe selected
         </button>
-        {summary?.asof ? <p className="hint">As of {summary.asof}</p> : null}
       </aside>
       <main className="main">
         <header className="top">
@@ -731,7 +731,7 @@ function GitHubMark() {
   )
 }
 
-function VersionMark() {
+function VersionMark({ lastTrade }: { lastTrade?: string | null }) {
   const [version, setVersion] = useState<string | null>(null)
   useEffect(() => {
     getJson<{ version?: string | null }>('/api/version')
@@ -740,6 +740,7 @@ function VersionMark() {
   }, [])
   return (
     <div className="build-tag">
+      {lastTrade ? <p className="last-trade">last trade: {lastTrade}</p> : null}
       <div className="build-row">
         <GitHubMark />
         {version ? <span>{version}</span> : null}
@@ -750,17 +751,17 @@ function VersionMark() {
 
 export default function App() {
   const stock = new URLSearchParams(window.location.search).get('symbol')
-  const page = stock ? (
-    <StockPage initial={stock.trim().toUpperCase()} />
-  ) : (
+  if (stock) {
+    return (
+      <>
+        <StockPage initial={stock.trim().toUpperCase()} />
+        <VersionMark />
+      </>
+    )
+  }
+  return (
     <ChartProvider>
       <PortfolioApp />
     </ChartProvider>
-  )
-  return (
-    <>
-      {page}
-      <VersionMark />
-    </>
   )
 }

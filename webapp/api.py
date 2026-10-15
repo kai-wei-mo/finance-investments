@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -14,6 +16,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 _REPO = Path(__file__).resolve().parent.parent
+_log = logging.getLogger(__name__)
+_VIEW_TTL = 30 * 60
+_view_lock = threading.Lock()
+_view_cache: dict[str, tuple[float, dict]] = {}
 _SLUG = re.compile(r"^_?[a-z0-9]+(?:-[a-z0-9]+)*$")
 _HIDDEN_PORTFOLIOS = frozenset({"karina", "nancy-pelosi", "inverse-cramer"})
 _ICON_NAMES = ("icon.svg", "icon.png", "icon.jpg", "icon.jpeg", "icon.webp")
@@ -120,6 +126,28 @@ def _portfolio_data(portfolio_id: str) -> Path:
     return DATA_DIR / portfolio_id
 
 
+def _portfolio_view(portfolio_id: str) -> dict:
+    """Sealed outputs, with the chart repriced through the latest close."""
+    now = time.time()
+    cached = _view_cache.get(portfolio_id)
+    if cached and now - cached[0] < _VIEW_TTL:
+        return cached[1]
+    with _view_lock:
+        cached = _view_cache.get(portfolio_id)
+        if cached and time.time() - cached[0] < _VIEW_TTL:
+            return cached[1]
+        from performance.extend import extend_bundle, load_bundle
+
+        folder = _portfolio_data(portfolio_id)
+        try:
+            view = extend_bundle(folder)
+        except Exception:
+            _log.exception("chart extend failed for %s", portfolio_id)
+            view = load_bundle(folder)
+        _view_cache[portfolio_id] = (time.time(), view)
+        return view
+
+
 def _image_version() -> str | None:
     raw = os.environ.get("APP_VERSION", "").strip()
     if not raw:
@@ -165,10 +193,10 @@ def api_portfolio_icon(portfolio_id: str):
 @app.get("/api/summary")
 def api_summary(portfolio: str | None = None):
     portfolio_id = _require_portfolio(portfolio)
-    path = _portfolio_data(portfolio_id) / "performance_summary.json"
-    if not path.is_file():
+    summary = _portfolio_view(portfolio_id).get("summary") or {}
+    if not summary and not (_portfolio_data(portfolio_id) / "performance_summary.json").is_file():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    return summary
 
 
 def _csv_rows(path: Path) -> list[dict]:
@@ -181,19 +209,13 @@ def _csv_rows(path: Path) -> list[dict]:
 @app.get("/api/series")
 def api_series(portfolio: str | None = None):
     portfolio_id = _require_portfolio(portfolio)
-    return {"rows": _csv_rows(_portfolio_data(portfolio_id) / "performance_series.csv")}
+    return {"rows": _portfolio_view(portfolio_id).get("series") or []}
 
 
 @app.get("/api/shadows")
 def api_shadows(portfolio: str | None = None):
     portfolio_id = _require_portfolio(portfolio)
-    path = _portfolio_data(portfolio_id) / "performance_shadows.json"
-    if not path.is_file():
-        return {"benchmarks": {}}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        return {"benchmarks": {}}
-    benches = data.get("benchmarks")
+    benches = _portfolio_view(portfolio_id).get("shadows")
     return {"benchmarks": benches if isinstance(benches, dict) else {}}
 
 
@@ -206,13 +228,7 @@ def api_lots(portfolio: str | None = None):
 @app.get("/api/positions")
 def api_positions(portfolio: str | None = None):
     portfolio_id = _require_portfolio(portfolio)
-    path = _portfolio_data(portfolio_id) / "performance_positions.json"
-    if not path.is_file():
-        return {"days": []}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        return {"days": []}
-    days = data.get("days")
+    days = _portfolio_view(portfolio_id).get("positions")
     return {"days": days if isinstance(days, list) else []}
 
 
