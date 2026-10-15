@@ -34,8 +34,47 @@ h3 {
   height: 100vh;
   background: #13293d;
   color: #f4f7fb;
-  padding: 1.25rem 1rem;
+  padding: 1.25rem 1rem 4.2rem;
   overflow: auto;
+}
+
+.build-tag {
+  position: fixed;
+  left: 0.9rem;
+  bottom: 0.65rem;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  margin: 0;
+  color: #c5d4e0;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.build-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  pointer-events: auto;
+}
+
+.last-trade {
+  margin: 0;
+  color: inherit;
+  font-size: 0.75rem;
+}
+
+.gh-link {
+  display: flex;
+  color: inherit;
+  pointer-events: auto;
+}
+
+.gh-link:hover {
+  color: #fff;
 }
 
 .sidebar h2 {
@@ -806,6 +845,14 @@ thead th {
   .sidebar {
     position: static;
     height: auto;
+  }
+
+  .build-tag {
+    color: #5b6773;
+  }
+
+  .gh-link:hover {
+    color: #13293d;
   }
 
   .portfolio-list {
