@@ -25,9 +25,3 @@ ENV FINANCES_INVESTMENTS_DATA_DIR=/app/data \
 EXPOSE 8000
 USER 65534:65534
 CMD ["uvicorn", "webapp.api:app", "--host", "0.0.0.0", "--port", "8000"]
-
-# docker buildx build \
-#   --platform linux/amd64,linux/arm64 \
-#   --build-arg APP_VERSION=0.1.2 \
-#   -t harbor.home.chaewon.io/kaiweimo/finance-investments:0.1.2 \
-#   --push .

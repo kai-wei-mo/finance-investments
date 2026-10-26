@@ -1,14 +1,7 @@
-#   make            combine trades, run performance, then serve
-#   make pipeline   each statements/<portfolio> → performance_out/<portfolio>/
-#   make serve      API :8000 and UI :5173
-#   make seal       pipeline, write homelab secret.yaml, kubeseal
-#
-# UI:  http://127.0.0.1:5173
-# API: http://127.0.0.1:8000
 
 PYTHON ?= python3
-API_PORT ?= 8000
-WEB_PORT ?= 5173
+API_PORT ?= 8000  # API: http://127.0.0.1:8000
+WEB_PORT ?= 5173  # UI:  http://127.0.0.1:5173
 
 CORE_INFRA ?= $(abspath ../homelab-core-infra)
 SEAL_DIR ?= $(CORE_INFRA)/finance-investments
@@ -17,7 +10,7 @@ SECRET_NAME ?= finance-investments-data
 KUBESEAL_CONTROLLER_NAME ?= sealed-secrets-controller
 KUBESEAL_CONTROLLER_NAMESPACE ?= kube-system
 
-.PHONY: run setup pipeline combine performance serve seal
+.PHONY: run setup pipeline combine performance serve seal demo
 
 run: pipeline serve
 
@@ -91,3 +84,12 @@ seal: pipeline
 		> "$(SEAL_DIR)/sealed-$(SECRET_NAME).yaml"; \
 	echo "Wrote $(SEAL_DIR)/secret.yaml (gitignored)"; \
 	echo "Wrote $(SEAL_DIR)/sealed-$(SECRET_NAME).yaml"
+
+IMAGE ?= harbor.home.chaewon.io/kaiweimo/finance-investments:dev
+
+.PHONY: docker docker-run
+docker:
+	docker build -t $(IMAGE) .
+
+docker-run: docker
+	docker run --rm -p 127.0.0.1:$(API_PORT):8000 $(if $(wildcard performance_out/.),-v $(CURDIR)/performance_out:/app/data:ro,) $(IMAGE)

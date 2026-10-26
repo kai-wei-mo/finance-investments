@@ -1,0 +1,49 @@
+name: Container Image
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "[0-9]+.[0-9]+.[0-9]+-*"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_dispatch:
+
+concurrency:
+  group: container-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container-image-build:
+    runs-on: homelab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Release version
+        id: version
+        shell: bash
+        run: |
+          version=dev
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME}"
+            if [[ ! "$version" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-.+)?$ ]]; then
+              echo "tag ${version} is not 1.2.3, v1.2.3, or those with a -suffix" >&2
+              exit 1
+            fi
+            version="${version#v}"
+            version="${version//+/-}"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build and push
+        uses: kai-wei-mo/github-actions-shared-module/container-image-build@main
+        with:
+          image: finance-investments
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.version }}
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
